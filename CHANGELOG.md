@@ -2,6 +2,13 @@
 
 Bitácora de cambios del proyecto. Formato: fecha, qué cambió y por qué.
 
+## [1.9.0] - 2026-11-28
+
+### Agregado
+- **📊 Nuestro mapa ahora incluye los juegos:**
+  - **🎲 Sintonía:** % de coincidencias, rondas jugadas, a quién eligen más ("el más probable suele ser…") y la ronda más polémica.
+  - **💯 Compatibilidad:** promedio con su nivel y barra animada por cada test completado (y cuántos faltan).
+
 ## [1.8.0] - 2026-11-28
 
 ### Agregado

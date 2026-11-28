@@ -7,6 +7,8 @@ import { computeStats, humanDuration } from '../stats';
 import { dailyStreak } from '../daily';
 import { FadeIn } from './ui';
 import { CATEGORY_BY_KEY } from '../categories';
+import { score } from '../whoMore';
+import { compareAnswers, PACKS, packState, tier } from '../compat';
 
 /** Barra que crece animada (0..1) */
 function Bar({ value, color, height = 12, delay = 0, vertical = false }) {
@@ -58,7 +60,7 @@ function Chips({ items, color, bg }) {
   );
 }
 
-export default function StatsModal({ visible, onClose, questions, couple, uid, partnerId }) {
+export default function StatsModal({ visible, onClose, questions, couple, uid, partnerId, games = [], tests = {} }) {
   const names = couple?.names || {};
   const me = names[uid] || 'Tú';
   const them = (partnerId && names[partnerId]) || 'Tu pareja';
@@ -192,6 +194,73 @@ export default function StatsModal({ visible, onClose, questions, couple, uid, p
               <Text style={{ color: colors.violet, fontWeight: '700' }}>● {them}</Text>
             </View>
           </Card>
+
+          {/* 🎲 Juego */}
+          {(() => {
+            const sc = score(games, uid, partnerId);
+            const done = games.filter((g) => g.votes?.[uid] && g.votes?.[partnerId]);
+            if (!done.length) return null;
+            // ¿A quién eligen más? (contando los votos de los dos)
+            let forMe = 0;
+            let forThem = 0;
+            done.forEach((g) => [g.votes[uid], g.votes[partnerId]].forEach((v) => (v === uid ? forMe++ : v === partnerId ? forThem++ : 0)));
+            const picked = forMe === forThem ? null : forMe > forThem ? { n: me, c: forMe } : { n: them, c: forThem };
+            const polemic = done.find((g) => g.votes[uid] !== g.votes[partnerId]);
+            return (
+              <Card delay={330}>
+                <H>🎲 ¿Quién es más probable que…?</H>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginBottom: 10 }}>
+                  <Text style={{ fontFamily: fonts.display, fontSize: 36, color: colors.violet }}>{sc.pct}%</Text>
+                  <Text style={{ color: colors.muted, fontWeight: '700', marginLeft: 8, marginBottom: 6 }}>
+                    de sintonía · {sc.matches} de {sc.played} rondas
+                  </Text>
+                </View>
+                <Bar value={sc.pct / 100} color={colors.violet} delay={400} />
+                <Text style={{ color: colors.text, marginTop: 12, lineHeight: 22 }}>
+                  {picked ? `Según ustedes, el más probable suele ser ${picked.n} (${picked.c} votos).` : 'Están empatados: cada quien sale elegido igual de veces. 😄'}
+                  {polemic ? `\nLa ronda más polémica: "…${polemic.prompt}" (no coincidieron).` : '\n¡Han coincidido en todas las rondas! 💞'}
+                </Text>
+              </Card>
+            );
+          })()}
+
+          {/* 💯 Compatibilidad */}
+          {(() => {
+            const done = PACKS.filter((p) => packState(tests[p.key], uid, partnerId) === 'done').map((p) => ({
+              p,
+              pct: compareAnswers(p, tests[p.key].answers[uid], tests[p.key].answers[partnerId]).pct,
+            }));
+            if (!done.length) return null;
+            const avg = Math.round(done.reduce((s, x) => s + x.pct, 0) / done.length);
+            const t = tier(avg);
+            return (
+              <Card delay={360}>
+                <H>💯 Compatibilidad</H>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                  <Text style={{ fontFamily: fonts.display, fontSize: 36, color: '#00A3A3' }}>{avg}%</Text>
+                  <Text style={{ color: colors.text, fontWeight: '700', marginLeft: 10, flex: 1 }}>
+                    {t.emoji} {t.title}
+                  </Text>
+                </View>
+                {done.map((x, i) => (
+                  <View key={x.p.key} style={{ marginBottom: 10 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                      <Text style={{ color: colors.text, fontWeight: '700' }}>
+                        {x.p.emoji} {x.p.title}
+                      </Text>
+                      <Text style={{ color: colors.muted, fontWeight: '800' }}>{x.pct}%</Text>
+                    </View>
+                    <Bar value={x.pct / 100} color={x.p.colors[1]} delay={420 + i * 100} />
+                  </View>
+                ))}
+                {done.length < PACKS.length && (
+                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>
+                    Les faltan {PACKS.length - done.length} {PACKS.length - done.length === 1 ? 'test' : 'tests'} por completar.
+                  </Text>
+                )}
+              </Card>
+            );
+          })()}
 
           {/* Palabras */}
           <Card delay={350}>

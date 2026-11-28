@@ -787,7 +787,16 @@ export default function HomeScreen({ user, coupleId }) {
         onCompleted={notifyTest}
       />
 
-      <StatsModal visible={showStats} onClose={() => setShowStats(false)} questions={questions} couple={couple} uid={user.uid} partnerId={partnerId} />
+      <StatsModal
+        visible={showStats}
+        onClose={() => setShowStats(false)}
+        questions={questions}
+        couple={couple}
+        uid={user.uid}
+        partnerId={partnerId}
+        games={games}
+        tests={tests}
+      />
 
       <SettingsModal
         visible={showSettings}

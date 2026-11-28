@@ -20,6 +20,10 @@ import { FadeIn, GradientButton, tap } from './ui';
 import { Chat, ReactionBadge, ReactionBar } from './Conversation';
 import CategoryPill from './CategoryPill';
 import { useToast } from '../toast';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+const MAX_ANSWER = 2000; // límite de caracteres por respuesta
 import { countdownText, formatLong, isCapsule, isLocked, markCapsuleSeen, unlockDate } from '../capsule';
 
 function AnswerBox({ title, children, soft }) {
@@ -103,6 +107,9 @@ export default function QuestionModal({ question, onClose, coupleId, uid, partne
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [justRevealed, setJustRevealed] = useState(false);
+  const [draftState, setDraftState] = useState(null); // null | 'saved' | 'restored'
+  const draftTimer = useRef(null);
+  const insets = useSafeAreaInsets();
 
   const myAnswer = question?.answers?.[uid];
   const partnerAnswer = partnerId ? question?.answers?.[partnerId] : null;
@@ -111,12 +118,46 @@ export default function QuestionModal({ question, onClose, coupleId, uid, partne
   const capsule = isCapsule(question);
   const locked = isLocked(question);
 
+  // 📝 Borrador automático (se guarda solo en este teléfono)
+  const draftKey = question ? `nosotros.borrador.${question.id}.${uid}` : null;
+  function onDraftChange(t) {
+    setDraft(t);
+    clearTimeout(draftTimer.current);
+    draftTimer.current = setTimeout(() => {
+      if (!draftKey) return;
+      if (t.trim() && t !== (myAnswer?.text || '')) {
+        AsyncStorage.setItem(draftKey, t).then(() => setDraftState('saved')).catch(() => {});
+      } else {
+        AsyncStorage.removeItem(draftKey).catch(() => {});
+        setDraftState(null);
+      }
+    }, 600);
+  }
+  function clearDraft() {
+    clearTimeout(draftTimer.current);
+    if (draftKey) AsyncStorage.removeItem(draftKey).catch(() => {});
+    setDraftState(null);
+  }
+
   // Reinicia el estado cada vez que se abre una pregunta distinta
   useEffect(() => {
     setDraft(myAnswer?.text || '');
     setEditing(!myAnswer);
     setError('');
     setJustRevealed(false);
+    setDraftState(null);
+    // Si había un borrador sin enviar, se recupera
+    if (draftKey) {
+      AsyncStorage.getItem(draftKey)
+        .then((v) => {
+          if (v && v !== (myAnswer?.text || '')) {
+            setDraft(v);
+            setEditing(true);
+            setDraftState('restored');
+          }
+        })
+        .catch(() => {});
+    }
     // Cápsula recién abierta y con las dos respuestas: animación la primera vez que la ves
     if (question && capsule && !locked && myAnswer && partnerAnswer) {
       markCapsuleSeen(question.id).then((first) => first && setJustRevealed(true));
@@ -136,6 +177,7 @@ export default function QuestionModal({ question, onClose, coupleId, uid, partne
     try {
       const isFirstAnswer = !myAnswer;
       await saveAnswer(coupleId, question.id, uid, draft);
+      clearDraft();
       tap('success');
       toast(isFirstAnswer ? (locked ? 'Guardada en la cápsula' : 'Respuesta guardada') : 'Cambios guardados', isFirstAnswer && locked ? '⏳' : '✓');
       // Solo se avisa la primera vez que respondes (no en ediciones)
@@ -211,20 +253,29 @@ export default function QuestionModal({ question, onClose, coupleId, uid, partne
                 {editing ? (
                   <>
                     <TextInput
-                      style={[ui.input, { minHeight: 120, textAlignVertical: 'top', marginTop: 0 }]}
+                      style={[ui.input, { minHeight: 140, textAlignVertical: 'top', marginTop: 0 }]}
                       placeholder="Escribe con calma, sin prisa…"
                       placeholderTextColor={colors.muted}
                       multiline
+                      maxLength={MAX_ANSWER}
                       value={draft}
-                      onChangeText={setDraft}
+                      onChangeText={onDraftChange}
                     />
-                    {!!error && <Text style={ui.error}>{error}</Text>}
-                    <GradientButton title={myAnswer ? 'Guardar cambios' : 'Guardar respuesta'} onPress={save} loading={saving} />
-                    {myAnswer && (
-                      <Pressable onPress={() => { setDraft(myAnswer.text); setEditing(false); }}>
-                        <Text style={[ui.link, { color: colors.muted }]}>Cancelar</Text>
-                      </Pressable>
-                    )}
+                    {/* Contador y estado del borrador */}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+                      <Text style={{ flex: 1, fontSize: 12, color: draftState === 'restored' ? colors.violet : colors.muted, fontWeight: '600' }}>
+                        {draftState === 'restored' ? '📝 Recuperamos tu borrador' : draftState === 'saved' ? '✓ Borrador guardado' : ' '}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          fontWeight: '700',
+                          color: draft.length > MAX_ANSWER - 100 ? colors.danger : colors.muted,
+                        }}
+                      >
+                        {draft.length}/{MAX_ANSWER}
+                      </Text>
+                    </View>
                   </>
                 ) : (
                   <>
@@ -290,6 +341,46 @@ export default function QuestionModal({ question, onClose, coupleId, uid, partne
             )}
           </View>
         </ScrollView>
+
+        {/* Barra fija abajo para guardar (siempre visible aunque la respuesta sea larga) */}
+        {editing && (
+          <View
+            style={{
+              paddingHorizontal: 20,
+              paddingTop: 10,
+              paddingBottom: Math.max(insets.bottom, 12),
+              backgroundColor: colors.bg,
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+            }}
+          >
+            {!!error && <Text style={[ui.error, { marginTop: 0, marginBottom: 6 }]}>{error}</Text>}
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {myAnswer && (
+                <Pressable
+                  onPress={() => {
+                    clearDraft();
+                    setDraft(myAnswer.text);
+                    setEditing(false);
+                  }}
+                  hitSlop={8}
+                  style={{ marginRight: 16 }}
+                >
+                  <Text style={{ color: colors.muted, fontWeight: '800' }}>Cancelar</Text>
+                </Pressable>
+              )}
+              <View style={{ flex: 1 }}>
+                <GradientButton
+                  title={myAnswer ? 'Guardar cambios' : locked ? 'Guardar en la cápsula ⏳' : 'Guardar respuesta'}
+                  onPress={save}
+                  loading={saving}
+                  disabled={!draft.trim()}
+                  style={{ marginTop: 0 }}
+                />
+              </View>
+            </View>
+          </View>
+        )}
       </KeyboardAvoidingView>
     </Modal>
   );

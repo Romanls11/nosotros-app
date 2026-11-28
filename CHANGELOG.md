@@ -2,6 +2,32 @@
 
 Bitácora de cambios del proyecto. Formato: fecha, qué cambió y por qué.
 
+## [1.8.0] - 2026-11-28
+
+### Agregado
+- **📝 Pantalla de responder mejorada** (`QuestionModal`):
+  - **Barra fija abajo** con "Guardar" (y "Cancelar" al editar), siempre visible aunque la respuesta sea larga.
+  - **Contador de caracteres** (máximo 2000), que se pone rojo cerca del límite.
+  - **Borrador automático:** lo que escribes se guarda en el teléfono mientras escribes ("✓ Borrador guardado") y se recupera si cierras la app ("📝 Recuperamos tu borrador"). Se borra al guardar o cancelar.
+  - En cápsulas cerradas, el botón dice "Guardar en la cápsula ⏳".
+- **🔔 Recordatorio diario** (`src/reminder.js`, en Ajustes → Recordatorio diario):
+  - Aviso **local**: no depende de internet ni de las notificaciones push.
+  - Muestra el **texto de la pregunta de ese día** y "No rompan la racha 🔥".
+  - **No suena si ya respondiste** la pregunta de hoy.
+  - Horas a elegir: 8:00 a.m., 12:00 p.m., 6:00 p.m., 8:00 p.m. (por defecto), 9:00 p.m. y 10:00 p.m. Se puede apagar.
+  - Se reprograman los próximos 7 días cada vez que se abre la app.
+
+## [1.7.1] - 2026-11-28
+
+### Probado
+- ✅ **Notificaciones push funcionando** en los dos teléfonos.
+- ✅ APK local instalado en Galaxy M13 (32 bits) y en el otro teléfono.
+
+### Cambiado (documentación)
+- La carpeta del proyecto ahora es `C:\dev\nosotros` (se edita, publica y compila ahí). Se quitó `git reset --hard` de las guías.
+- Compilación para **32 y 64 bits**: `"-PreactNativeArchitectures=armeabi-v7a,arm64-v8a"` (con comillas en PowerShell).
+- Nuevos errores en las tablas: "No es compatible con el teléfono" y `Token inesperado` en PowerShell.
+
 ## [1.7.0] - 2026-11-22
 
 ### Agregado

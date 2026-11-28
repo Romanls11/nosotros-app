@@ -7,7 +7,7 @@
 
 ## Correr la app
 ```bash
-cd "C:\Users\roman\Desktop\Claude Code Test\app-pareja"
+cd "C:\dev\nosotros"
 npm install        # solo la primera vez (tarda unos minutos)
 npx expo start --go   # muestra un código QR para Expo Go
 ```

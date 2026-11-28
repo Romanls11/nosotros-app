@@ -12,12 +12,10 @@ Se implementan **una por una**. Cada una se publica con `npm run publicar`, salv
 | 6 | 🏷️ Categorías con color (profundas, divertidas, futuro…) | ✅ Hecha | 0.9.0 |
 | 7 | ⏳ Cápsula del tiempo (preguntas que se abren en una fecha) | ✅ Hecha | 1.0.0 |
 
-## ⏸️ Pendientes por probar
-- **Notificaciones push** (desde la v0.2.0). Las reglas completas se publicaron el 22-nov-2026 con la regla de tokens que faltaba. Falta confirmar en los dos teléfonos:
-  1. **⚙️ Ajustes → Notificaciones** debe decir 🔔 *Activas* en ambos.
-  2. Hacer una pregunta con la app cerrada en el otro teléfono y ver que llegue 💌.
-  3. Si no llega: tocar la campanita y anotar en qué paso falla.
-- **Opción "Sistema" del modo oscuro:** se activa con el próximo APK.
+## ✅ Pendientes resueltos
+- **Notificaciones push: probadas y funcionando (28-nov-2026)** en los dos teléfonos, en ambas direcciones ("te hizo una pregunta" y "respondió, te toca"). La causa del problema anterior era la regla de tokens que faltaba en `firestore.rules`.
+- **APK para 32 y 64 bits:** el Galaxy M13 rechazaba el APK que solo traía `arm64-v8a`. Ahora se compila con `armeabi-v7a,arm64-v8a`.
+- **Opción "Sistema" del modo oscuro:** incluida desde el APK del 28-nov-2026 (`expo-system-ui`).
 
 ## 1. Pregunta del día
 - Una pregunta **igual para los dos**, que cambia a medianoche (hora del teléfono).
@@ -97,3 +95,5 @@ Se abre con el botón **📊** del encabezado (cuando ya hay pareja). Todo se ca
 | 🧭 Navegación con barra inferior | v1.6. Cuatro pestañas (Hoy, Preguntas, Juegos y Nosotros) sin librerías de navegación: `HomeScreen` decide qué pestaña mostrar y `TabBar` es un componente propio. La pestaña *Hoy* reúne lo pendiente en "Te toca" |
 | ✓ Avisos, esqueletos y pantallas vacías | v1.7. `useToast()` disponible en toda la app (`src/toast.js`). Esqueleto en la carga de la pantalla principal. Pantallas vacías con llamada a la acción |
 | ♿ Accesibilidad y pulido | v1.7. Contraste del test Diversión, `maxFontSizeMultiplier` en títulos y barra, etiquetas de accesibilidad y animaciones de la lista sin bucle |
+| 📝 Pantalla de responder | v1.8. Barra de guardar fija, contador (2000 caracteres) y borrador automático en `AsyncStorage` (`nosotros.borrador.<preguntaId>.<uid>`) |
+| 🔔 Recordatorio diario | v1.8. Avisos locales programados para los próximos 7 días, con identificador `recordatorio-AAAA-MM-DD`. No suena el día que ya respondiste. Configuración en `nosotros.recordatorio`. No requiere APK nuevo |

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Share, Switch, Text, View } from 'react-native';
 import { colors, shadow, ui } from '../theme';
 import { friendlyError, leaveCouple, logout, resetPassword } from '../services';
 import { FadeIn, ScalePressable, tap } from './ui';
@@ -10,6 +10,7 @@ import DeleteAccountModal from './DeleteAccountModal';
 import { useShowWelcome } from '../welcome';
 import { ABOUT } from '../about';
 import { useToast } from '../toast';
+import { ensureNotificationPermission, formatTime, getReminder, REMINDER_TIMES, saveReminder } from '../reminder';
 
 function Row({ icon, title, subtitle, onPress, danger, right }) {
   return (
@@ -86,11 +87,27 @@ export default function SettingsModal({
   push,
   onCheckPush,
   onExport,
+  onReminderChanged,
   questions,
   games,
   tests,
 }) {
   const [leaving, setLeaving] = useState(false);
+  const [reminder, setReminder] = useState(null);
+  useEffect(() => {
+    if (visible) getReminder().then(setReminder);
+  }, [visible]);
+  async function updateReminder(patch) {
+    const next = { ...reminder, ...patch };
+    if (next.enabled && !(await ensureNotificationPermission())) {
+      toast('Activa las notificaciones de la app en los ajustes del teléfono', '🔕', 'warn');
+      return;
+    }
+    setReminder(next);
+    await saveReminder(next);
+    onReminderChanged?.();
+    toast(next.enabled ? `Te recordaremos a las ${formatTime(next)}` : 'Recordatorio desactivado', next.enabled ? '🔔' : '🔕', 'info');
+  }
   const toast = useToast();
   const [showAbout, setShowAbout] = useState(false);
   const [legalDoc, setLegalDoc] = useState(null);
@@ -161,6 +178,48 @@ export default function SettingsModal({
               onPress={onCheckPush}
             />
           </Section>
+
+          {partnerId && reminder && (
+            <Section title="Recordatorio diario" delay={140}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16 }}>
+                <Text style={{ fontSize: 22, width: 36 }}>⏰</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>Pregunta del día</Text>
+                  <Text style={{ fontSize: 13, color: colors.muted, marginTop: 2 }}>
+                    {reminder.enabled ? `Todos los días a las ${formatTime(reminder)}, solo si no has respondido` : 'Desactivado'}
+                  </Text>
+                </View>
+                <Switch
+                  value={reminder.enabled}
+                  onValueChange={(v) => updateReminder({ enabled: v })}
+                  trackColor={{ true: colors.primary, false: colors.border }}
+                  thumbColor="#fff"
+                />
+              </View>
+              {reminder.enabled && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, paddingBottom: 12 }}>
+                  {REMINDER_TIMES.map((t) => {
+                    const active = t.hour === reminder.hour && t.minute === reminder.minute;
+                    return (
+                      <ScalePressable
+                        key={`${t.hour}:${t.minute}`}
+                        onPress={() => updateReminder(t)}
+                        style={{
+                          margin: 4,
+                          paddingHorizontal: 12,
+                          paddingVertical: 8,
+                          borderRadius: 999,
+                          backgroundColor: active ? colors.primary : colors.primarySoft,
+                        }}
+                      >
+                        <Text style={{ fontWeight: '800', color: active ? '#fff' : colors.primary }}>{formatTime(t)}</Text>
+                      </ScalePressable>
+                    );
+                  })}
+                </View>
+              )}
+            </Section>
+          )}
 
           <Section title="Apariencia" delay={150}>
             <AppearancePicker />

@@ -33,23 +33,25 @@ git clone https://github.com/Romanls11/nosotros-app.git nosotros
 cd nosotros
 npm install
 ```
-Para las siguientes veces, solo actualiza:
+Esta es ahora la **carpeta principal del proyecto**: aquí se edita, se publica y se compila.
+Si trabajas en otra computadora, trae los cambios con:
 ```powershell
 cd C:\dev\nosotros
-git reset --hard   # esta carpeta solo es para compilar; no edites aquí
 git pull
 npm install
 ```
+⚠️ No uses `git reset --hard`, porque borra los cambios que no hayas subido.
 
 ## 4. Compilar
 ```powershell
 npx expo prebuild --platform android --clean
 cd android
-.\gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+.\gradlew assembleRelease "-PreactNativeArchitectures=armeabi-v7a,arm64-v8a"
 cd ..
 ```
 - `prebuild` genera la carpeta `android/` (está en `.gitignore`, no se sube).
-- `-PreactNativeArchitectures=arm64-v8a` compila solo para teléfonos modernos de 64 bits, que son casi todos, y reduce mucho el tiempo.
+- `armeabi-v7a,arm64-v8a` compila para **32 y 64 bits**. Solo con `arm64-v8a` es más rápido, pero algunos teléfonos (por ejemplo, el **Galaxy M13**) usan Android de 32 bits y dicen *"No es compatible con el teléfono"*.
+- En **PowerShell**, el parámetro va **entre comillas** (por la coma) y cada comando va en su propia línea.
 
 El APK queda en:
 ```
@@ -75,6 +77,8 @@ Si vuelves a usar `eas build`, pasa lo mismo al revés. Elige un método y quéd
 | `SDK location not found` | Revisa `ANDROID_HOME` y vuelve a abrir la terminal |
 | `JAVA_HOME is not set` / versión de Java incorrecta | Revisa `JAVA_HOME` (debe apuntar a `Android Studio\jbr`) |
 | `Filename longer than 260 characters` / errores de CMake | Usa la ruta corta `C:\dev\nosotros` |
+| "No es compatible con el teléfono" al instalar | Compilar con `"-PreactNativeArchitectures=armeabi-v7a,arm64-v8a"` |
+| `Token '.\gradlew' inesperado` / `Falta un argumento` | Un comando por línea y comillas en el parámetro de arquitecturas |
 | `ninja: error: mkdir(...): No such file or directory` | Rutas largas: activa `LongPathsEnabled` y reemplaza `ninja.exe` por la 1.12+ (ver abajo) |
 | Se queda mucho en `Downloading...` la primera vez | Es normal: descarga Gradle, NDK y dependencias |
 
@@ -99,5 +103,5 @@ Copy-Item "$env:TEMP\ninja\ninja.exe" $ninja -Force
 ```powershell
 cd C:\dev\nosotros\android
 Remove-Item -Recurse -Force app\.cxx, app\build -ErrorAction SilentlyContinue
-.\gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+.\gradlew assembleRelease "-PreactNativeArchitectures=armeabi-v7a,arm64-v8a"
 ```

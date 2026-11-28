@@ -32,6 +32,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FadeIn, GradientHeader, ScalePressable, tap } from '../components/ui';
 import { HomeSkeleton } from '../components/Skeleton';
 import { useToast } from '../toast';
+import { syncReminders } from '../reminder';
 
 const LIST_TABS = [
   { key: 'pending', label: 'Por responder', empty: 'No tienes preguntas pendientes 🎉\nToca “+” para hacerle una a tu pareja.' },
@@ -327,6 +328,13 @@ export default function HomeScreen({ user, coupleId }) {
 
   // 📅 Un día como hoy
   const memory = useMemo(() => findMemory(questions, user.uid, partnerId), [questions, user.uid, partnerId, dayKey]);
+
+  // 🔔 Recordatorio diario: se reprograma al abrir la app, al responder la del día o al cambiar la hora
+  const [reminderVersion, setReminderVersion] = useState(0);
+  const answeredToday = !!dailyDoc?.answers?.[user.uid];
+  useEffect(() => {
+    if (questions && partnerId) syncReminders(coupleId, answeredToday);
+  }, [coupleId, partnerId, answeredToday, reminderVersion, !!questions]);
 
   // 🎮 Pendientes de juegos
   const round = games[0] || null;
@@ -791,6 +799,7 @@ export default function HomeScreen({ user, coupleId }) {
         push={push}
         onCheckPush={checkPush}
         onExport={exportSql}
+        onReminderChanged={() => setReminderVersion((v) => v + 1)}
         questions={questions}
         games={games}
         tests={tests}

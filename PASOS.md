@@ -1,20 +1,19 @@
 # Nosotros 💞: guía rápida
 
-Carpeta de trabajo: `C:\Users\roman\Desktop\Claude Code Test\app-pareja` (aquí editas)
-Carpeta de compilación: `C:\dev\nosotros` (aquí se genera el APK)
+Carpeta del proyecto: `C:\dev\nosotros` (aquí se edita, se publica y se compila)
 
 ---
 
 ## 1. Probar cambios rápido (Expo Go)
 ```powershell
-cd "C:\Users\roman\Desktop\Claude Code Test\app-pareja"
+cd "C:\dev\nosotros"
 npx expo start --go
 ```
 Escanea el QR **desde Expo Go**. En Expo Go no hay notificaciones push.
 
 ## 2. Guardar cambios en GitHub
 ```powershell
-cd "C:\Users\roman\Desktop\Claude Code Test\app-pareja"
+cd "C:\dev\nosotros"
 git add .
 git commit -m "Qué cambié"
 git push
@@ -23,7 +22,7 @@ git push
 ## 3. Mandar cambios a los teléfonos SIN compilar
 Para cambios de pantallas, colores, textos o lógica:
 ```powershell
-cd "C:\Users\roman\Desktop\Claude Code Test\app-pareja"
+cd "C:\dev\nosotros"
 npm run publicar -- --message "Qué cambié"
 ```
 En los teléfonos: cierren y abran la app **dos veces**.
@@ -31,19 +30,18 @@ En los teléfonos: cierren y abran la app **dos veces**.
 ## 4. Compilar el APK
 Solo cuando se agrega algo nativo (librerías `expo-*` nuevas, permisos, ícono o nombre).
 ```powershell
-# 1) Subir cambios (paso 2) y traerlos a la carpeta de compilación
 cd C:\dev\nosotros
-git reset --hard   # descarta cambios locales (esta carpeta solo es para compilar)
-git pull
 npm install
-
-# 2) Generar y compilar
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 npx expo prebuild --platform android --clean
 cd android
-.\gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+.\gradlew assembleRelease "-PreactNativeArchitectures=armeabi-v7a,arm64-v8a"
 ```
 APK listo en: `C:\dev\nosotros\android\app\build\outputs\apk\release\app-release.apk`
 Mándalo por WhatsApp o Drive y se instala **encima**.
+
+> ⚠️ En PowerShell escribe cada comando en su propia línea, y deja las **comillas** del parámetro de arquitecturas (la coma, sin comillas, rompe el comando).
+> Se compila para 32 y 64 bits (`armeabi-v7a,arm64-v8a`), porque algunos teléfonos, como el Galaxy M13, usan Android de 32 bits.
 
 ## 5. Cambiar las reglas de Firebase
 Cuando cambie `firestore.rules`: cópialo completo → **Firebase → Firestore → Reglas → Publicar**.
@@ -52,7 +50,7 @@ Cuando cambie `firestore.rules`: cópialo completo → **Firebase → Firestore 
 - **En la app:** Entrar → escribe tu correo → **¿Olvidaste tu contraseña?**
 - **Desde la PC:**
 ```powershell
-cd "C:\Users\roman\Desktop\Claude Code Test\app-pareja\exportar"
+cd "C:\dev\nosotros\exportar"
 node cambiar-password.js --lista                       # ver correos
 node cambiar-password.js correo@ejemplo.com Nueva123   # poner contraseña nueva
 ```
@@ -61,7 +59,7 @@ node cambiar-password.js correo@ejemplo.com Nueva123   # poner contraseña nueva
 - **En la app:** ⚙️ Ajustes → Exportar a SQL.
 - **Desde la PC:**
 ```powershell
-cd "C:\Users\roman\Desktop\Claude Code Test\app-pareja\exportar"
+cd "C:\dev\nosotros\exportar"
 node export-sql.js            # MySQL
 node export-sql.js postgres   # PostgreSQL
 ```
@@ -103,6 +101,8 @@ git clone https://github.com/Romanls11/nosotros-app.git nosotros
 | "No se instaló la app" | Desinstala la versión anterior (firma distinta) y vuelve a instalar |
 | `permission-denied` | Publicar las reglas (paso 5) |
 | Un cambio no se ve en Expo Go | `npx expo start --go -c` |
-| El APK sale igual que antes | En `C:\dev\nosotros`: `git reset --hard` y `git pull` antes de compilar |
+| El APK sale igual que antes | Revisa que guardaste los cambios y vuelve a correr `npx expo prebuild --platform android --clean` |
+| "No es compatible con el teléfono" | Compila con `"-PreactNativeArchitectures=armeabi-v7a,arm64-v8a"` (32 y 64 bits) |
+| `Token inesperado` en PowerShell | Un comando por línea y comillas en el parámetro de arquitecturas |
 
 Guía detallada: carpeta `docs/`.

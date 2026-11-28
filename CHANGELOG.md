@@ -2,6 +2,17 @@
 
 Bitácora de cambios del proyecto. Formato: fecha, qué cambió y por qué.
 
+## [1.10.0] - 2026-11-28
+
+### Agregado
+- **💭 Pensando en ti** (tarjeta en la pestaña Hoy, `src/components/ThinkingCard.js`):
+  - Cinco cariños de un toque: 💭 Pienso en ti, 🤗 Abrazo, 😘 Beso, 🥺 Te extraño y 💪 Ánimo.
+  - Llegan como notificación por el canal nuevo `carino`, que vibra como un latido.
+  - Si la app está abierta, cae una lluvia de emojis y aparece un aviso.
+  - Muestra el último cariño de la pareja ("hace 5 min") y cuántos se han mandado entre los dos.
+  - Espera de 15 s entre envíos para no mandar varios sin querer.
+- Datos en `couples/{id}.pings[uid] = { kind, at, count }`, con una regla nueva en `firestore.rules`. Al desvincularse o eliminar la cuenta también se borra.
+
 ## [1.9.0] - 2026-11-28
 
 ### Agregado

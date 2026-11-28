@@ -43,6 +43,13 @@ export async function registerForPush(coupleId, uid) {
         vibrationPattern: [0, 200, 120, 200],
         lightColor: '#E2557A',
       });
+      // 💭 Canal para "Pensando en ti": vibra como un latido
+      await Notifications.setNotificationChannelAsync('carino', {
+        name: 'Cariños (Pensando en ti)',
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 120, 100, 120, 600, 120, 100, 120],
+        lightColor: '#FF3D6E',
+      });
     }
 
     step = 'permiso';
@@ -72,7 +79,7 @@ export async function registerForPush(coupleId, uid) {
 }
 
 /** Envía una notificación al token de la pareja. Nunca lanza error. */
-export async function sendPush(token, title, body) {
+export async function sendPush(token, title, body, { channelId = 'default' } = {}) {
   if (!token) return;
   try {
     await fetch('https://exp.host/--/api/v2/push/send', {
@@ -83,7 +90,7 @@ export async function sendPush(token, title, body) {
         title,
         body,
         sound: 'default',
-        channelId: 'default',
+        channelId,
         priority: 'high',
       }),
     });

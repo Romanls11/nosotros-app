@@ -89,6 +89,7 @@ export async function deleteMyAccount({ user, password, coupleId, questions = []
         members: arrayRemove(user.uid),
         [`tokens.${user.uid}`]: deleteField(),
         [`names.${user.uid}`]: deleteField(),
+        [`pings.${user.uid}`]: deleteField(),
       });
     } catch {
       // Si ya no era integrante, continuamos
@@ -122,6 +123,13 @@ function randomCode() {
   let code = '';
   for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
   return code;
+}
+
+/** 💭 "Pensando en ti": guarda tu último cariño enviado y suma al contador */
+export async function sendThought(coupleId, uid, kind, prevCount = 0) {
+  await updateDoc(doc(db, 'couples', coupleId), {
+    [`pings.${uid}`]: { kind, at: Date.now(), count: prevCount + 1 },
+  });
 }
 
 export async function createCouple(user, name) {
@@ -165,6 +173,7 @@ export async function leaveCouple(uid, coupleId) {
   batch.update(doc(db, 'couples', coupleId), {
     members: arrayRemove(uid),
     [`tokens.${uid}`]: deleteField(),
+    [`pings.${uid}`]: deleteField(),
   });
   batch.set(doc(db, 'users', uid), { coupleId: null }, { merge: true });
   await batch.commit();

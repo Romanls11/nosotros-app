@@ -50,13 +50,23 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tokens'])
         && onlyMyKey('tokens');
 
-      // Desvincularse / eliminar cuenta: un integrante se quita a sí mismo (y borra su token y su nombre)
+      // 💭 Pensando en ti: cada integrante solo guarda SU último cariño { kind, at, count }
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pings'])
+        && onlyMyKey('pings')
+        && request.resource.data.pings[request.auth.uid].keys().hasOnly(['kind', 'at', 'count'])
+        && request.resource.data.pings[request.auth.uid].kind is string
+        && request.resource.data.pings[request.auth.uid].count is int;
+
+      // Desvincularse / eliminar cuenta: un integrante se quita a sí mismo (y borra su token, su nombre y sus cariños)
       allow update: if signedIn()
         && request.auth.uid in resource.data.members
         && request.resource.data.members == resource.data.members.removeAll([request.auth.uid])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'tokens', 'names'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'tokens', 'names', 'pings'])
         && onlyMyKey('tokens')
-        && onlyMyKey('names');
+        && onlyMyKey('names')
+        && onlyMyKey('pings');
 
       // 💯 Test de compatibilidad: un documento por test; cada quien solo escribe SUS respuestas
       match /tests/{packKey} {

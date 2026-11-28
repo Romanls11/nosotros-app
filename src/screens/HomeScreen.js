@@ -18,6 +18,7 @@ import WhoMoreCard from '../components/WhoMoreCard';
 import WhoMoreModal from '../components/WhoMoreModal';
 import CompatCard from '../components/CompatCard';
 import CompatModal from '../components/CompatModal';
+import ThinkingCard, { heartbeat, LoveRain, thoughtFor } from '../components/ThinkingCard';
 import TabBar, { TAB_BAR_HEIGHT } from '../components/TabBar';
 import { findMemory } from '../memories';
 import { CATEGORIES, soft } from '../categories';
@@ -26,7 +27,7 @@ import { dailyQuestionFor, dailyStreak, todayKey } from '../daily';
 import { roundState, score } from '../whoMore';
 import { compareAnswers, PACKS, packState } from '../compat';
 import { computeStats } from '../stats';
-import { ensureDailyQuestion } from '../services';
+import { ensureDailyQuestion, sendThought } from '../services';
 import { useTheme } from '../themeContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FadeIn, GradientHeader, ScalePressable, tap } from '../components/ui';
@@ -247,6 +248,45 @@ export default function HomeScreen({ user, coupleId }) {
     else sendPush(partnerToken, `💯 ¡Resultado listo: ${pct}% compatibles!`, `Test "${pack.title}". Entra a ver en qué coincidieron.`);
   }
 
+  // ---------- 💭 Pensando en ti ----------
+  const myPing = couple?.pings?.[user.uid] || null;
+  const theirPing = partnerId ? couple?.pings?.[partnerId] || null : null;
+  async function sendThinking(kind) {
+    const t = thoughtFor(kind);
+    sendPush(partnerToken, t.title(myName), t.body, { channelId: 'carino' });
+    if (!partnerToken) toast(`${partnerName || 'Tu pareja'} no tiene notificaciones activas, lo verá al abrir la app`, '🔕', 'info');
+    try {
+      await sendThought(coupleId, user.uid, kind, myPing?.count || 0);
+    } catch (e) {
+      console.warn('No se pudo guardar el cariño:', e?.code);
+    }
+  }
+  // Si llega un cariño con la app abierta: lluvia de emojis + latido
+  const lastPingSeen = useRef(null);
+  const [loveRain, setLoveRain] = useState(null); // { id, emoji }
+  useEffect(() => {
+    if (!couple) return;
+    const at = theirPing?.at || 0;
+    if (lastPingSeen.current === null) {
+      lastPingSeen.current = at;
+      return;
+    }
+    if (at > lastPingSeen.current) {
+      lastPingSeen.current = at;
+      if (Date.now() - at < 2 * 60 * 1000) {
+        const t = thoughtFor(theirPing.kind);
+        heartbeat();
+        toast(`${partnerName || 'Tu pareja'} ${t.said}`, t.emoji, 'info');
+        setLoveRain({ id: at, emoji: t.emoji });
+      }
+    }
+  }, [couple, theirPing?.at]);
+  useEffect(() => {
+    if (!loveRain) return;
+    const t = setTimeout(() => setLoveRain(null), 3000);
+    return () => clearTimeout(t);
+  }, [loveRain]);
+
   function exportSql() {
     Share.share({ title: 'Exportación SQL', message: buildSql(coupleId, couple, questions) });
   }
@@ -441,6 +481,8 @@ export default function HomeScreen({ user, coupleId }) {
               streak={streak}
               onPress={openDaily}
             />
+            <SectionTitle>Cariño</SectionTitle>
+            <ThinkingCard partnerName={partnerName} myPing={myPing} theirPing={theirPing} onSend={sendThinking} />
             {memory && (
               <>
                 <SectionTitle>Recuerdo</SectionTitle>
@@ -738,6 +780,8 @@ export default function HomeScreen({ user, coupleId }) {
       <FadeIn key={page} from={10} duration={260} style={{ flex: 1 }}>
         {pages[page]}
       </FadeIn>
+
+      {loveRain && <LoveRain key={loveRain.id} emoji={loveRain.emoji} />}
 
       <TabBar
         active={page}

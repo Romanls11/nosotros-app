@@ -98,3 +98,4 @@ Se abre con el botón **📊** del encabezado (cuando ya hay pareja). Todo se ca
 | 📝 Pantalla de responder | v1.8. Barra de guardar fija, contador (2000 caracteres) y borrador automático en `AsyncStorage` (`nosotros.borrador.<preguntaId>.<uid>`) |
 | 🔔 Recordatorio diario | v1.8. Avisos locales programados para los próximos 7 días, con identificador `recordatorio-AAAA-MM-DD`. No suena el día que ya respondiste. Configuración en `nosotros.recordatorio`. No requiere APK nuevo |
 | 📊 Juegos en Nuestro mapa | v1.9. `StatsModal` recibe `games` y `tests`: sintonía, a quién eligen más, ronda polémica y compatibilidad por test |
+| 💭 Pensando en ti | v1.10. `ThinkingCard` en Hoy, `sendThought()` en `services.js`, canal de notificación `carino` con vibración de latido, `LoveRain` al recibir con la app abierta. Requiere publicar `firestore.rules`. No requiere APK nuevo |
